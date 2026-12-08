@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
 import math
 import os
 import random
@@ -268,6 +269,50 @@ ACT_COLS = ["id", "date", "start", "kind", "type", "name", "duration_s", "moving
             "elev_m", "cadence", "calories", "te_aerobic", "te_anaerobic", "load", "vo2max", "zones_s", "strength"]
 
 
+# o treino enviado pelo robô se chama "S02-Qua Intervalado…"; o Garmin repete isso no nome da atividade
+SID_RE = re.compile(r"\bS(\d{2})-(Seg|Ter|Qua|Qui|Sex|Sab|Dom)\b")
+
+
+def plan_ids() -> dict[str, str]:
+    """id da sessão → data, do plan.json do repositório."""
+    try:
+        plan = json.loads((Path(__file__).resolve().parent.parent / "plan.json").read_text(encoding="utf-8"))
+        return {x["id"]: x["date"] for w in plan["weeks"] for x in w["sessions"]}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def session_of(name: str | None, ids: dict[str, str], date: str | None = None) -> str | None:
+    """Código do treino no nome da atividade: só se existir no plano e, com a data, a até 6 dias do treino
+    (um treino antigo repetido do relógio semanas depois não conta para a semana antiga)."""
+    m = SID_RE.search(name or "")
+    if not m or not ids or m.group(0) not in ids:
+        return None
+    sid = m.group(0)
+    if date:
+        try:
+            if abs((dt.date.fromisoformat(date[:10]) - dt.date.fromisoformat(ids[sid])).days) > 6:
+                return None
+        except ValueError:
+            return None
+    return sid
+
+
+def link_sessions(uid: str, acts: list[dict]) -> int:
+    """Liga a atividade ao treino pelo código no nome. Nunca troca um vínculo que já existe (feito à mão no app)."""
+    ids, n = plan_ids(), 0
+    for a in acts:
+        sid = session_of(a.get("name"), ids, a.get("date"))
+        if not sid:
+            continue
+        try:   # "is.null": vínculo feito no app (inclusive "Automático" = 'auto' e "Nenhum" = 'nenhum') fica valendo
+            supa.patch("activities", f"user_id=eq.{uid}&id=eq.{a['id']}&session_id=is.null", {"session_id": sid})
+            n += 1
+        except Exception as e:  # noqa: BLE001
+            print(f"  (aviso) não consegui ligar a atividade ao treino {sid}: {e}")
+    return n
+
+
 def save_supabase(acts: list[dict], days: dict, race: dict, dry: bool) -> None:
     uid = supa.user_id()
     rows = [{**{k: a.get(k) for k in ACT_COLS}, "user_id": uid, "src": "garmin"} for a in acts]
@@ -278,13 +323,15 @@ def save_supabase(acts: list[dict], days: dict, race: dict, dry: bool) -> None:
     if dry:
         print(json.dumps(rows[:2], ensure_ascii=False, indent=1)[:1500])
         return
+    linked = 0
     if rows:
         supa.upsert("activities", rows, "user_id,id")
+        linked = link_sessions(uid, acts)
     if wrows:
         supa.upsert("wellness_days", wrows, "user_id,date")
     if prow:
         supa.upsert("race_predictions", prow, "user_id,date")
-    supa.log_run(uid, "results", True, {"atividades": len(rows), "corridas": runs, "dias": len(wrows)})
+    supa.log_run(uid, "results", True, {"atividades": len(rows), "corridas": runs, "dias": len(wrows), "com_codigo": linked})
     print("Gravado no Supabase.")
 
 
@@ -376,13 +423,22 @@ def main() -> int:
     else:
         end, start = today, today - dt.timedelta(days=args.days - 1)
     print(f"Buscando de {start} a {end}…")
-    api = login()
-    acts = fetch_activities(api, start, end)
-    days, race = fetch_wellness(api, start, end)
-    if supa.enabled():
-        save_supabase(acts, days, race, args.dry_run)
-    else:
-        merge_and_save(DATA, acts, days, race, args.dry_run)
+    try:
+        api = login()
+        acts = fetch_activities(api, start, end)
+        days, race = fetch_wellness(api, start, end)
+        if supa.enabled():
+            save_supabase(acts, days, race, args.dry_run)
+        else:
+            merge_and_save(DATA, acts, days, race, args.dry_run)
+    except Exception as e:  # noqa: BLE001
+        # registra a falha no banco para o app avisar (ex.: token do Garmin vencido); o registro do GitHub mostra o resto
+        if supa.enabled() and not args.dry_run:
+            try:
+                supa.log_run(supa.user_id(), "results", False, {"erro": f"{type(e).__name__}: {e}"[:160]})
+            except Exception:  # noqa: BLE001
+                pass
+        raise
     return 0
 
 

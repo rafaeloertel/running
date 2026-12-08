@@ -50,6 +50,12 @@ RUNNING = {"sportTypeId": 1, "sportTypeKey": "running", "displayOrder": 1}
 CYCLING = {"sportTypeId": 2, "sportTypeKey": "cycling", "displayOrder": 2}
 
 
+# Alvo de FC nos passos de corrida. Desligado desde 06/12/2026: as zonas do relógio (por % da FC máxima)
+# não servem para a corrida leve do Rafael (trote já passa de 160 bpm) e o relógio apitava o treino todo.
+# Religar (HR_TARGETS: "1" no garmin-sync.yml) depois de recalibrar as zonas pelo teste de limiar.
+HR_TARGETS = os.getenv("HR_TARGETS", "0") == "1"
+
+
 def sig(session: dict) -> str:
     """Assinatura do treino: se o título ou a data mudarem no plano, o envio antigo fica desatualizado."""
     return f"{session['title']}|{session['date']}"
@@ -160,7 +166,7 @@ def build_workout(session: dict) -> dict:
         "workoutSegments": [{
             "segmentOrder": 1,
             "sportType": sport,
-            "workoutSteps": to_garmin_steps(session["steps"], [0], hr_targets=not bike),
+            "workoutSteps": to_garmin_steps(session["steps"], [0], hr_targets=HR_TARGETS and not bike),
         }],
     }
 
@@ -226,6 +232,53 @@ def missing_on_calendar(api, sessions: list[dict], state: dict) -> set[str]:
     return out
 
 
+def orphans(plan: dict, state: dict, today: dt.date) -> list[str]:
+    """Treinos futuros que constam como enviados, mas cuja sessão saiu do plano (ex.: dia virou descanso)."""
+    ids = {s["id"] for w in plan["weeks"] for s in w["sessions"]}
+    out = []
+    for sid, st in state.items():
+        try:
+            d = dt.date.fromisoformat(str(st.get("date"))[:10])
+        except ValueError:
+            continue
+        if sid not in ids and d >= today:
+            out.append(sid)
+    return sorted(out)
+
+
+MAX_ORPHANS = 4   # trava: um plano gerado pela metade não pode apagar a agenda inteira do relógio
+
+
+def remove_orphans(api, plan: dict, state: dict, dry_run: bool) -> int:
+    """Apaga no Garmin (e em sent_workouts) os treinos futuros que saíram do plano. Treino passado nunca é apagado."""
+    gone = orphans(plan, state, dt.datetime.now(TZ).date())
+    if len(gone) > MAX_ORPHANS:
+        print(f"  (aviso) {len(gone)} treinos futuros saíram do plano; acima de {MAX_ORPHANS}, nada é apagado. "
+              "Confira o plan.json; se estiver certo, apague à mão no Garmin Connect.")
+        return 0
+    n = 0
+    for sid in gone:
+        st = state[sid]
+        if dry_run:
+            print(f"  − sairia do Garmin: {st.get('date')} {sid} (não está mais no plano)")
+            continue
+        wid = st.get("workoutId")
+        try:
+            if wid:
+                api.delete_workout(wid)                  # apagar o treino também tira o agendamento do calendário
+            if supa.enabled():
+                supa.delete("sent_workouts", f"user_id=eq.{UID}&session_id=eq.{sid}")
+            else:
+                state.pop(sid, None)
+                STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        except Exception as e:  # noqa: BLE001  (não impede o envio da semana; tenta de novo no próximo)
+            print(f"  (aviso) não consegui tirar {sid}: {e}")
+            continue
+        n += 1
+        print(f"  − {'apagado no Garmin' if wid else 'tirado do registro (sem id no Garmin)'}: {st.get('date')} {sid} (saiu do plano)")
+    return n
+
+
 def login():
     from garminconnect import Garmin  # import tardio: --dry-run funciona sem a biblioteca
 
@@ -254,8 +307,12 @@ def main() -> int:
 
     api = None
     missing: set[str] = set()
-    if not args.dry_run:
+    removed = 0
+    if args.dry_run:
+        remove_orphans(None, plan, state, dry_run=True)
+    else:
         api = login()
+        removed = remove_orphans(api, plan, state, dry_run=False)
         # confere no calendário do Garmin: o que consta como enviado mas sumiu é reposto
         missing = missing_on_calendar(api, sessions, state)
         todo += [s for s in sessions if s["id"] in missing and s not in todo]
@@ -271,7 +328,7 @@ def main() -> int:
             print("\n--dry-run: exemplo do JSON do primeiro treino:")
             print(json.dumps(build_workout(todo[0]), ensure_ascii=False, indent=1)[:2000])
         if supa.enabled() and not args.dry_run:
-            supa.log_run(UID, "sync", True, {"enviados": 0, "previstos": 0, "conferidos": len(sessions)})
+            supa.log_run(UID, "sync", True, {"enviados": 0, "previstos": 0, "conferidos": len(sessions), "apagados": removed})
         return 0
 
     # evita duplicar: reaproveita treinos já existentes com a mesma tag
@@ -331,7 +388,7 @@ def main() -> int:
             print(f"  ✗ {s['date']} {s['title']}: {e}", file=sys.stderr)
     print(f"\nEnviados {ok}/{len(todo)}. Sincronize o relógio no app Garmin Connect.")
     if supa.enabled():
-        supa.log_run(UID, "sync", ok == len(todo), {"enviados": ok, "previstos": len(todo), "repostos": len(missing)})
+        supa.log_run(UID, "sync", ok == len(todo), {"enviados": ok, "previstos": len(todo), "repostos": len(missing), "apagados": removed})
     return 0 if ok == len(todo) else 1
 
 

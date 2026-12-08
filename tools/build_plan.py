@@ -49,6 +49,8 @@ def RG(m, strides=False):
     st = [S(f"Regenerativo {m}'", "time", m*60, 1, "active", "ritmo devagar, fácil")]
     if strides: st += STRIDES()
     return dict(code="R", title=f"Regenerativo {m}'" + (" + 6×80 m" if strides else ""), kind="e", steps=st)
+def EZ(m): return dict(code="R", title=f"Rodagem leve {m}'", kind="e", steps=[S(f"Rodagem leve {m}'", "time", m*60, 2, "active", "ritmo de conversa: dá para falar frases inteiras")])
+def TL(): return dict(code="TL", title="Teste de limiar 30'", kind="q", steps=[WU(15), S("Teste 30'", "time", 1800, 4, "active", "o mais forte que você sustenta por 30', constante; a FC média dos últimos 20' é o seu limiar"), CD(10)])
 def L(m, note="Z2"): return dict(code="L", title=f"Longão {m}'" + (f" {note}" if note else ""), kind="l", steps=[S(f"Longão {m}'", "time", m*60, 2, "active", note if note != "Z2" else "ritmo fácil de corrida longa")])
 def LK(k, note=""): return dict(code="L", title=f"Longão {k} km" + (f" {note}" if note else ""), kind="l", steps=[S(f"Longão {k} km", "dist", km(k), 2, "active", note or "ritmo fácil de corrida longa")])
 def LP(k):
@@ -188,6 +190,8 @@ def strength_week(n, phase, sess):
         out = [(TER, STR("B", "manut"))]
     elif n == 1:                                             # início na quarta: só a B (perna leve) antes de sexta e sábado
         out = [(QUI, STR("B", MODE[phase], toe=True))]
+    elif n == 3:                                             # semana de recuperação: A leve, B normal
+        out = [(TER, STR("A", MODE[phase], leve=True)), (QUI, STR("B", MODE[phase]))]
     else:
         m = MODE[phase]
         out = [(TER, STR("A", m)), (QUI, STR("B", m))]
@@ -207,7 +211,7 @@ SAB, DOM = 5, 6
 W = [
  wk("Base 1", 105, None, BK1(), RG(45), [(SAB, L(60))]),   # início na quarta 25/11; dedão machucado
  wk("Base 1", 260, F1(12), I1(10), RG(45), [(SAB, L(85, "leves subidas"))]),
- wk("Base 1", 200, F1(8), I1(6), RG(35), [(SAB, L(65))]),
+ wk("Base 1", 120, None, EZ(35), RG(30), [(SAB, TL())]),   # recuperação + teste de limiar (06/12): 6 dias com prontidão 1
  wk("Base 1", 265, F2(), I3(), RG(45), [(SAB, L(90))]),
  wk("Festas", 180, F1(8), I1(6), RG(35), [(SAB, L(60, "livre"))]),
  wk("Festas", 200, F1(10), I1(8), RG(40), [(SAB, L(70))]),
@@ -259,6 +263,7 @@ W = [
 ]
 assert len(W) == 51
 NOTES = {1: "Início na quarta 25/11 (segunda e terça ficaram de fora). Por causa do dedão: quarta na bicicleta ergométrica, com os mesmos blocos de esforço do fartlek e sem impacto; quinta Força B sem nada apoiado na ponta do pé (sem afundo e sem panturrilha). A corrida volta na sexta com o regenerativo, que serve de teste; longão encurtado para 60'. Domingo: Força C opcional (só tronco e braços) ou natação leve. A Força A entra na semana 2.",
+         3: "Semana de recuperação (ajustada em 06/12: seis dias seguidos com prontidão 1 e FC de repouso alta). Segunda livre; quarta só rodagem leve, no ritmo de conversa; sexta regenerativo curto (ou descanso, se a prontidão estiver abaixo de 30). Sábado: teste de limiar, de manhã cedo e só com prontidão acima de 50 — senão, longão 60' leve e o teste passa para quarta 16/12. A FC média dos últimos 20' do teste recalibra as zonas.",
          12: "Carnaval: segunda livre.", 17: "Domingo 21/03: 10 km de controle.", 27: "Sábado 29/05: Meia da Maratona do Rio.",
          34: "Domingo 18/07: 10 km de controle.", 38: "Domingo 15/08: Meia Maratona Internacional do Rio. Sábado só trote.",
          44: "Sábado livre — opção: Maratona de Niterói (6 ou 10 km)."}

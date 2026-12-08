@@ -52,6 +52,14 @@ def insert(table: str, rows: list[dict]) -> None:
     _req("POST", f"/rest/v1/{table}", rows, "return=minimal")
 
 
+def patch(table: str, query: str, body: dict) -> None:
+    _req("PATCH", f"/rest/v1/{table}?{query}", body, prefer="return=minimal")
+
+
+def delete(table: str, query: str) -> None:
+    _req("DELETE", f"/rest/v1/{table}?{query}", prefer="return=minimal")
+
+
 def select(table: str, query: str = "select=*") -> list[dict]:
     out, start = [], 0
     while True:
