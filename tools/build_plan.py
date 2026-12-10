@@ -212,7 +212,7 @@ W = [
  wk("Base 1", 105, None, BK1(), RG(45), [(SAB, L(60))]),   # início na quarta 25/11; dedão machucado
  wk("Base 1", 260, F1(12), I1(10), RG(45), [(SAB, L(85, "leves subidas"))]),
  wk("Base 1", 120, None, EZ(35), RG(30), [(SAB, TL())]),   # recuperação + teste de limiar (06/12): 6 dias com prontidão 1
- wk("Base 1", 265, F2(), I3(), RG(45), [(SAB, L(90))]),
+ wk("Base 1", 230, F2(), TL(), RG(45), [(SAB, L(70))]),   # 09/12: teste de limiar no lugar da Pirâmide (se não sair no sáb 12/12); longão 90'→70' depois de três semanas irregulares
  wk("Festas", 180, F1(8), I1(6), RG(35), [(SAB, L(60, "livre"))]),
  wk("Festas", 200, F1(10), I1(8), RG(40), [(SAB, L(70))]),
  wk("Base 2 – força", 250, F3(), I2(2, 4), RG(40), [(SAB, L(80, "com subidas"))]),
@@ -264,6 +264,7 @@ W = [
 assert len(W) == 51
 NOTES = {1: "Início na quarta 25/11 (segunda e terça ficaram de fora). Por causa do dedão: quarta na bicicleta ergométrica, com os mesmos blocos de esforço do fartlek e sem impacto; quinta Força B sem nada apoiado na ponta do pé (sem afundo e sem panturrilha). A corrida volta na sexta com o regenerativo, que serve de teste; longão encurtado para 60'. Domingo: Força C opcional (só tronco e braços) ou natação leve. A Força A entra na semana 2.",
          3: "Semana de recuperação (ajustada em 06/12: seis dias seguidos com prontidão 1 e FC de repouso alta). Segunda livre; quarta só rodagem leve, no ritmo de conversa; sexta regenerativo curto (ou descanso, se a prontidão estiver abaixo de 30). Sábado: teste de limiar, de manhã cedo e só com prontidão acima de 50 — senão, longão 60' leve e o teste passa para quarta 16/12. A FC média dos últimos 20' do teste recalibra as zonas.",
+         4: "Ajustada em 09/12 (duas semanas irregulares e sono curto): quarta é o teste de limiar, se ele não tiver saído no sábado 12/12 — nesse caso volta a Pirâmide; longão encurtado para 70'. Teste só com prontidão acima de 50, de manhã cedo; a FC média dos últimos 20' recalibra as zonas.",
          12: "Carnaval: segunda livre.", 17: "Domingo 21/03: 10 km de controle.", 27: "Sábado 29/05: Meia da Maratona do Rio.",
          34: "Domingo 18/07: 10 km de controle.", 38: "Domingo 15/08: Meia Maratona Internacional do Rio. Sábado só trote.",
          44: "Sábado livre — opção: Maratona de Niterói (6 ou 10 km)."}
