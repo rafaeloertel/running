@@ -174,8 +174,10 @@ def str_est(x):
 
 MODE = {"Base 1": "adapt", "Festas": "adapt", "Base 2 – força": "forca", "Limiar / 10 km": "manut", "Específico 1": "manut",
         "Específico 2": "manut", "Velocidade / VO2": "velo", "Transição 5–10 km": "transi", "Base 2028": "adapt",
-        "Carnaval – alívio": "alivio", "Páscoa – alívio": "alivio"}
+        "Carnaval – alívio": "alivio", "Páscoa – alívio": "alivio",
+        "Limiar": "manut", "Específico": "manut", "Manutenção": "adapt"}
 TER, QUI = 1, 3
+ALIVIO = {9, 16, 22, 26, 30, 34, 44, 48}   # semanas de alívio: força com 2 séries
 def strength_week(n, phase, sess):
     """Sessões de força da semana: terça e quinta (A e B), domingo C opcional. Respeita provas, polimento e recuperação."""
     days = {d for d, _ in sess}
@@ -193,7 +195,7 @@ def strength_week(n, phase, sess):
     elif n == 3:                                             # semana de recuperação: A leve, B normal
         out = [(TER, STR("A", MODE[phase], leve=True)), (QUI, STR("B", MODE[phase]))]
     else:
-        m = MODE[phase]
+        m = "alivio" if n in ALIVIO else MODE[phase]
         out = [(TER, STR("A", m)), (QUI, STR("B", m))]
     if not race and DOM not in days:
         out.append((DOM, STR("C", "adapt")))
@@ -212,62 +214,70 @@ W = [
  wk("Base 1", 105, None, BK1(), RG(45), [(SAB, L(60))]),   # início na quarta 25/11; dedão machucado
  wk("Base 1", 260, F1(12), I1(10), RG(45), [(SAB, L(85, "leves subidas"))]),
  wk("Base 1", 120, None, EZ(35), RG(30), [(SAB, TL())]),   # recuperação + teste de limiar (06/12): 6 dias com prontidão 1
- wk("Base 1", 230, F2(), TL(), RG(45), [(SAB, L(70))]),   # 09/12: teste de limiar no lugar da Pirâmide (se não sair no sáb 12/12); longão 90'→70' depois de três semanas irregulares
- wk("Festas", 180, F1(8), I1(6), RG(35), [(SAB, L(60, "livre"))]),
- wk("Festas", 200, F1(10), I1(8), RG(40), [(SAB, L(70))]),
- wk("Base 2 – força", 250, F3(), I2(2, 4), RG(40), [(SAB, L(80, "com subidas"))]),
- wk("Base 2 – força", 270, F3(), I2(2, 5), RG(45), [(SAB, L(85, "com subidas"))]),
- wk("Base 2 – força", 285, F6(45), I2(3, 4), RG(45), [(SAB, L(90, "muitas subidas"))]),
- wk("Base 2 – força", 220, F1(10), I1(8), RG(40), [(SAB, L(70))]),
- wk("Base 2 – força", 290, F6(50), I2(3, 4), RG(45), [(SAB, L(95, "com subidas"))]),
- wk("Carnaval – alívio", 200, None, F1(10), RG(40), [(SAB, L(60))]),
- wk("Limiar / 10 km", 280, F4(3, 8), I3(), RG(45), [(SAB, LK(14))]),
- wk("Limiar / 10 km", 295, F4(3, 10), I4(4), RG(45), [(SAB, LT(15, 3, 3))]),
- wk("Limiar / 10 km", 310, F4(2, 15), I5(5), RG(45), [(SAB, LK(16))]),
- wk("Limiar / 10 km", 240, F1(10), I1(8), RG(40), [(SAB, LK(12))]),
- wk("Limiar / 10 km", 250, F1(8), I7(4, 600, True), RG(30), [(DOM, RACE(10, "10 km de controle"))]),
- wk("Páscoa – alívio", 210, RG(40), F1(10), RG(40), [(SAB, L(60))]),
- wk("Específico 1", 290, F5(2, 12), I4(4), RG(45), [(SAB, LB(16, 3, 2))]),
- wk("Específico 1", 310, F5(2, 15), I6(3, 3), RG(45), [(SAB, LK(17))]),
- wk("Específico 1", 325, F4(3, 10), I5(5), RG(45), [(SAB, LP(18))]),
- wk("Específico 1", 250, F1(10), I1(8), RG(40), [(SAB, LK(13))]),
- wk("Específico 1", 335, F5(2, 15), I6(3, 3), RG(45), [(SAB, LB(18, 2, 4))]),
- wk("Específico 1", 345, F4(3, 10), I4(5), RG(45), [(SAB, LK(19, "(pico)"))]),
- wk("Específico 1", 300, F5(2, 12), I6(2, 3), RG(40), [(SAB, LRM(16, 10))]),
- wk("Polimento B", 240, F1(10), I6(3, 2), RG(40), [(SAB, LRM(13, 4))]),
- wk("Polimento B", 160, F1(6), I7(4, 400), RG(20, True), [(SAB, RACE(21.1, "Meia da Maratona do Rio"))]),
- wk("Recuperação", 150, None, RG(30), RG(35), [(SAB, RG(45))]),
- wk("Recuperação", 200, F1(8), RG(40), RG(40), [(SAB, L(70))]),
- wk("Velocidade / VO2", 270, F3(), I5(5), RG(45), [(SAB, LK(15))]),
- wk("Velocidade / VO2", 290, F4(3, 10), I7(6, 600), RG(45), [(SAB, LK(16, "com subidas"))]),
- wk("Velocidade / VO2", 305, F4(2, 15), I5(6), RG(45), [(SAB, LK(17))]),
- wk("Velocidade / VO2", 240, F1(10), I1(8), RG(40), [(SAB, LK(13))]),
- wk("Específico 2", 310, F5(2, 15), I7(4, 600, True), RG(30), [(DOM, RACE(10, "10 km de controle"))]),
- wk("Específico 2", 345, F4(3, 10), I6(3, 3), RG(45), [(SAB, LT(20, 5, 3))]),
- wk("Específico 2", 330, F5(2, 15), I4(5), RG(45), [(SAB, LB(16, 2, 5))]),
- wk("Polimento A", 260, F1(10), I6(3, 2), RG(40), [(SAB, LRM(14, 6))]),
- wk("Polimento A", 170, F1(6), I7(4, 400), RG(30), [(SAB, RG(20, True)), (DOM, RACE(21.1, "Meia Maratona Internacional do Rio"))]),
- wk("Recuperação", 140, None, RG(30), RG(35), [(SAB, RG(45))]),
- wk("Recuperação", 200, F1(8), RG(40), RG(40), [(SAB, L(70))]),
- wk("Transição 5–10 km", 240, F2(), I7(6, 600), RG(40), [(SAB, L(75))]),
- wk("Transição 5–10 km", 260, F3(), I3(), RG(45), [(SAB, L(80, "com subidas"))]),
- wk("Transição 5–10 km", 270, F4(3, 8), I5(5), RG(45), [(SAB, L(85))]),
- wk("Transição 5–10 km", 210, F1(10), I1(8), RG(40), []),
- wk("Transição 5–10 km", 260, F2(), I7(6, 600), RG(45), [(SAB, L(80))]),
- wk("Transição 5–10 km", 270, F4(3, 8), I3(), RG(45), [(SAB, L(85, "com subidas"))]),
- wk("Base 2028", 250, F1(10), I2(2, 4), RG(40), [(SAB, L(80))]),
- wk("Base 2028", 260, F3(), I2(2, 5), RG(45), [(SAB, L(85, "com subidas"))]),
- wk("Base 2028", 270, F6(45), I1(10), RG(45), [(SAB, L(90))]),
- wk("Base 2028", 210, F1(8), I1(6), RG(35), [(SAB, L(65))]),
- wk("Base 2028", 230, F1(10), T3(), RG(40), [(SAB, L(75, "balanço do ano"))]),
+ # ---- reset em 13/12: 3 corridas + 2 forças; segunda qualidade, quarta rodagem leve, sábado longão; meta: Meia Internacional do Rio 15/08/2027 ----
+ wk("Base 1", None, EZ(35), EZ(35), None, [(SAB, TL())]),                       # 4  teste de limiar sáb 19/12
+ wk("Festas", None, F1(6), EZ(40), None, [(SAB, L(55, "livre"))]),               # 5  Natal
+ wk("Festas", None, F1(8), EZ(40), None, [(SAB, L(60))]),                        # 6  Réveillon
+ wk("Base 1", None, F1(10), EZ(40), None, [(SAB, L(65))]),                       # 7
+ wk("Base 1", None, F2(), EZ(45), None, [(SAB, L(70))]),                         # 8
+ wk("Base 1", None, F1(8), EZ(35), None, [(SAB, L(55))]),                        # 9  alívio
+ wk("Base 2 – força", None, F3(), EZ(45), None, [(SAB, L(75, "com subidas"))]),  # 10
+ wk("Base 2 – força", None, I2(2, 4), EZ(45), None, [(SAB, L(80))]),             # 11
+ wk("Carnaval – alívio", None, None, EZ(40), None, [(SAB, L(60))]),               # 12 Carnaval 08–09/02
+ wk("Base 2 – força", None, TL(), EZ(45), None, [(SAB, L(80, "com subidas"))]),  # 13 reteste 15/02
+ wk("Base 2 – força", None, F6(45), EZ(45), None, [(SAB, L(85))]),               # 14
+ wk("Base 2 – força", None, I2(3, 4), EZ(50), None, [(SAB, L(90, "com subidas"))]),  # 15
+ wk("Base 2 – força", None, F1(8), EZ(40), None, [(SAB, L(65))]),                # 16 alívio
+ wk("Limiar", None, F4(3, 8), EZ(45), None, [(SAB, LK(13))]),                    # 17
+ wk("Páscoa – alívio", None, F1(10), EZ(40), None, [(SAB, L(60))]),              # 18 Páscoa 28/03
+ wk("Limiar", None, F4(3, 10), EZ(45), None, [(SAB, LK(14))]),                   # 19
+ wk("Limiar", None, I4(4), EZ(45), None, [(SAB, LK(15))]),                       # 20
+ wk("Limiar", None, TL(), EZ(45), None, [(SAB, LT(14, 3, 3))]),                  # 21 reteste 12/04
+ wk("Limiar", None, F1(8), EZ(40), None, [(SAB, LK(12))]),                       # 22 alívio
+ wk("Limiar", None, F4(2, 15), EZ(50), None, [(SAB, LK(16))]),                   # 23
+ wk("Limiar", None, I5(5), EZ(50), None, [(SAB, LP(16))]),                       # 24
+ wk("Limiar", None, F4(3, 10), EZ(50), None, [(SAB, LK(17))]),                   # 25
+ wk("Limiar", None, F1(8), EZ(40), None, [(SAB, LK(13))]),                       # 26 alívio
+ wk("Específico", None, F5(2, 12), EZ(45), None, [(SAB, LB(16, 3, 2))]),         # 27 (12 semanas até a prova)
+ wk("Específico", None, I4(4), EZ(50), None, [(SAB, LK(17))]),                   # 28
+ wk("Específico", None, TL(), EZ(45), None, [(SAB, LT(17, 4, 3))]),              # 29 reteste 07/06
+ wk("Específico", None, F1(8), EZ(40), None, [(SAB, LK(13))]),                   # 30 alívio
+ wk("Específico", None, F5(2, 15), EZ(50), None, [(SAB, LB(18, 2, 4))]),         # 31
+ wk("Específico", None, I6(3, 3), EZ(50), None, [(SAB, LK(19, "(pico)"))]),      # 32
+ wk("Específico", None, I4(5), EZ(50), None, [(SAB, LRM(18, 8))]),               # 33
+ wk("Específico", None, F1(8), EZ(40), None, [(SAB, LK(14))]),                   # 34 alívio
+ wk("Específico", None, F5(2, 15), EZ(50), None, [(SAB, LT(20, 5, 3))]),         # 35
+ wk("Específico", None, F4(3, 10), EZ(50), None, [(SAB, LRM(16, 10))]),          # 36
+ wk("Polimento", None, I6(3, 2), EZ(40), None, [(SAB, LRM(13, 4))]),             # 37
+ wk("Polimento", None, F1(6), RG(30, True), None, [(SAB, RG(20, True)), (DOM, RACE(21.1, "Meia Maratona Internacional do Rio"))]),  # 38
+ wk("Recuperação", None, None, RG(30), None, [(SAB, RG(45))]),                   # 39
+ wk("Recuperação", None, F1(8), EZ(40), None, [(SAB, L(70))]),                   # 40
+ wk("Manutenção", None, F2(), EZ(40), None, [(SAB, L(75))]),                     # 41 a 51: manutenção, revisar depois da prova
+ wk("Manutenção", None, F3(), EZ(45), None, [(SAB, L(80, "com subidas"))]),
+ wk("Manutenção", None, F4(3, 8), EZ(45), None, [(SAB, L(85))]),
+ wk("Manutenção", None, F1(8), EZ(40), None, [(SAB, L(65))]),
+ wk("Manutenção", None, F6(45), EZ(45), None, [(SAB, L(80))]),
+ wk("Manutenção", None, I5(5), EZ(45), None, [(SAB, L(85))]),
+ wk("Manutenção", None, F4(3, 10), EZ(45), None, [(SAB, L(90))]),
+ wk("Manutenção", None, F1(8), EZ(40), None, [(SAB, L(65))]),
+ wk("Manutenção", None, F3(), EZ(45), None, [(SAB, L(80, "com subidas"))]),
+ wk("Manutenção", None, I1(8), EZ(45), None, [(SAB, L(85))]),
+ wk("Manutenção", None, T3(), EZ(40), None, [(SAB, L(75, "balanço do ano"))]),
 ]
 assert len(W) == 51
 NOTES = {1: "Início na quarta 25/11 (segunda e terça ficaram de fora). Por causa do dedão: quarta na bicicleta ergométrica, com os mesmos blocos de esforço do fartlek e sem impacto; quinta Força B sem nada apoiado na ponta do pé (sem afundo e sem panturrilha). A corrida volta na sexta com o regenerativo, que serve de teste; longão encurtado para 60'. Domingo: Força C opcional (só tronco e braços) ou natação leve. A Força A entra na semana 2.",
          3: "Semana de recuperação (ajustada em 06/12: seis dias seguidos com prontidão 1 e FC de repouso alta). Segunda livre; quarta só rodagem leve, no ritmo de conversa; sexta regenerativo curto (ou descanso, se a prontidão estiver abaixo de 30). Sábado: teste de limiar, de manhã cedo e só com prontidão acima de 50 — senão, longão 60' leve e o teste passa para quarta 16/12. A FC média dos últimos 20' do teste recalibra as zonas.",
-         4: "Ajustada em 09/12 (duas semanas irregulares e sono curto): quarta é o teste de limiar, se ele não tiver saído no sábado 12/12 — nesse caso volta a Pirâmide; longão encurtado para 70'. Teste só com prontidão acima de 50, de manhã cedo; a FC média dos últimos 20' recalibra as zonas.",
-         12: "Carnaval: segunda livre.", 17: "Domingo 21/03: 10 km de controle.", 27: "Sábado 29/05: Meia da Maratona do Rio.",
-         34: "Domingo 18/07: 10 km de controle.", 38: "Domingo 15/08: Meia Maratona Internacional do Rio. Sábado só trote.",
-         44: "Sábado livre — opção: Maratona de Niterói (6 ou 10 km)."}
+         4: "Recomeço em 14/12 (plano refeito em 13/12, depois de semanas irregulares): 3 corridas e 2 forças por semana — segunda qualidade, terça Força A, quarta rodagem leve, quinta Força B, sábado longão; sexta livre e domingo Força C opcional. Nesta semana a segunda também é leve. Sábado 19/12: teste de limiar, de manhã cedo e só com prontidão acima de 50; senão, faça 50' leves e o teste passa para a segunda 21/12, no lugar do fartlek. A FC média dos últimos 20' do teste recalibra as zonas.",
+         5: "Natal: longão curto e livre no sábado.", 6: "Réveillon: se a semana apertar, mantenha o longão e a rodagem.",
+         9: "Semana de alívio: corrida mais curta e força com 2 séries.", 12: "Carnaval: segunda livre e semana leve, sem treino de qualidade.",
+         13: "Segunda: reteste de limiar (8 semanas depois do primeiro). Recalibre as zonas com a FC média dos últimos 20'.",
+         16: "Semana de alívio.", 18: "Páscoa (28/03): semana leve.",
+         21: "Segunda: reteste de limiar.", 22: "Semana de alívio.", 26: "Semana de alívio. Na próxima começa o bloco específico: 12 semanas até a meia.",
+         27: "Bloco específico para a Meia Internacional do Rio: ritmo de meia na segunda e no longão.",
+         29: "Segunda: reteste de limiar — define o ritmo de prova.", 30: "Semana de alívio.", 32: "Longão mais longo do ciclo.", 34: "Semana de alívio.",
+         37: "Polimento: volume cai, intensidade fica.", 38: "Domingo 15/08: Meia Maratona Internacional do Rio. Sábado só trote com acelerações.",
+         39: "Recuperação da meia: só corridas leves e mobilidade.",
+         41: "Manutenção até o fim do ciclo (novembro). O próximo objetivo é decidido depois da meia."}
 
 PACE = {1: 6.6, 2: 6.1, 3: 5.4, 4: 5.1, 5: 4.8, None: 5.3}  # min/km só para estimar duração
 def est(steps):
@@ -298,16 +308,14 @@ for i, (phase, vol, sess) in enumerate(W):
             continue
         out.append(dict(id=sid, date=date.isoformat(), dow=DOW[d], code=x["code"], title=x["title"], kind=x["kind"],
                         est=int(round(est(x["steps"]))), km=0 if x["kind"] == "x" else round(dist(x["steps"])/1000, 1), steps=x["steps"]))
+    if vol is None: vol = int(round(sum(x["est"] for x in out if x["kind"] in "qel") / 60 / 5) * 5)
     weeks.append(dict(n=i+1, start=mon.isoformat(), end=(mon+dt.timedelta(days=6)).isoformat(), phase=phase, vol=vol,
                       note=NOTES.get(i+1, ""), sessions=out))
 
 plan = dict(
     version=1, athlete="Rafael Oertel", title="Plano Anual de Corrida 2026–2027",
-    goal="Baixar o tempo na meia maratona", start=START.isoformat(),
+    goal="Construir a base e correr bem a Meia Internacional do Rio", start=START.isoformat(),
     races=[
-        dict(date="2027-03-21", name="10 km de controle", km=10, prio="C"),
-        dict(date="2027-05-29", name="Meia da Maratona do Rio", km=21.1, prio="B"),
-        dict(date="2027-07-18", name="10 km de controle", km=10, prio="C"),
         dict(date="2027-08-15", name="Meia Maratona Internacional do Rio", km=21.1, prio="A"),
     ],
     zones=[
@@ -328,5 +336,5 @@ for r in plan["races"]:
 ids = [s["id"] for w in weeks for s in w["sessions"]]
 assert len(ids) == len(set(ids)), "id repetido"
 print("força", sum(1 for w in weeks for s in w["sessions"] if s["kind"] == "f"), "| corrida/bike", sum(1 for w in weeks for s in w["sessions"] if s["kind"] != "f"))
-for w in weeks[:2] + weeks[26:27] + weeks[37:38]:
+for w in weeks[3:5] + weeks[37:38]:
     print(w["n"], w["phase"], [(s["id"], s["title"], s["est"]//60, s["km"]) for s in w["sessions"]])

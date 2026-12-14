@@ -54,7 +54,7 @@ Suba `plan.json` e `index.html` e rode "Enviar treinos ao Garmin": o robô troca
 | --- | --- |
 | `index.html` | O app (com o plano embutido como reserva) |
 | `login.html` | Tela de entrada com a Microsoft (via Supabase) |
-| `plan.json` | As 51 semanas (de 23/11/2026), 341 sessões, provas e zonas |
+| `plan.json` | As 51 semanas (de 23/11/2026), 302 sessões, a prova (Meia Internacional do Rio, 15/08/2027) e as zonas |
 | `.nojekyll` | Impede o GitHub Pages de processar o JavaScript |
 | `assets/supabase.js` | Biblioteca do Supabase, hospedada no próprio site |
 | `assets/rp-*`, `assets/manifest.webmanifest` | Logo, ícones do app, favicon e manifesto |
